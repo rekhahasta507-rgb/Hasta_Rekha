@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { Booking, formatSlotDate, formatTime } from "@/lib/bookings";
@@ -16,7 +16,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-export default function ConfirmationPage() {
+function ConfirmationPageInner() {
   const { t, lang } = useI18n();
   const params = useParams();
   const search = useSearchParams();
@@ -127,5 +127,13 @@ export default function ConfirmationPage() {
         </div>
       ) : null}
     </main>
+  );
+}
+
+export default function ConfirmationPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConfirmationPageInner />
+    </Suspense>
   );
 }
