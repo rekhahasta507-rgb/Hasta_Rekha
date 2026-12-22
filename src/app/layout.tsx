@@ -1,20 +1,9 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter, Noto_Serif_Telugu } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
 import ClerkProviderThemed from "@/components/ClerkProviderThemed";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
-});
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-
-const telugu = Noto_Serif_Telugu({ subsets: ["telugu", "latin"], variable: "--font-telugu" });
 
 export const metadata: Metadata = {
   title: "Hasta Rekha — Your destiny, written in your hands",
@@ -24,11 +13,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${cormorant.variable} ${inter.variable} ${telugu.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Serif+Telugu:wght@400;500;600;700&display=swap"
+        />
+      </head>
       <body className="min-h-screen bg-paper font-sans text-mocha-deep antialiased">
         <LanguageProvider>
           <ClerkProviderThemed>
