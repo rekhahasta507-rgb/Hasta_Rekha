@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy — Hasta Rekha",
+  description:
+    "Learn how Hasta Rekha collects, protects, and uses your birth details and booking information.",
+};
 
 export default function PrivacyPage() {
   return (

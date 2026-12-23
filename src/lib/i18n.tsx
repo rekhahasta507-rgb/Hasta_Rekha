@@ -26,11 +26,13 @@ const en = {
     cta: "Book a consultation",
     price: "Only ₹9 for 10 minutes",
     trust: "UPI • Cards • Net banking • Instant confirmation",
+    nextAvailable: "Next available",
   },
   about: {
     title: "About the astrologer",
-    body: "With over 15 years of experience in Vedic astrology and palmistry, our astrologer has guided thousands of seekers through marriage, career, health and life decisions. Every reading is personal, compassionate and rooted in classical texts.",
-    points: ["15+ years of practice", "Telugu & English", "Phone consultations"],
+    body: "Our astrologer offers thoughtful Vedic astrology and palmistry guidance for marriage, career, and major life decisions. Every reading is personal, compassionate, and rooted in classical texts.",
+    points: ["Vedic & Palmistry", "Telugu & English", "Phone consultations"],
+    imageAlt: "Vedic astrologer portrait",
   },
   services: {
     title: "Services",
@@ -42,20 +44,36 @@ const en = {
       { name: "Career & Timing", desc: "Muhurtham and timing advice for important moves." },
     ],
   },
+  palmExplorer: {
+    title: "Explore the four major palm lines",
+    subtitle: "Tap a line on the palm or choose a button below to learn what it reflects.",
+    svgAria: "Interactive palm diagram with four major palmistry lines",
+    cta: "Book a reading",
+    lines: {
+      life: {
+        name: "Life Line",
+        desc: "Curves around the base of the thumb and reflects your daily rhythm, adaptability, and major turning points in life.",
+      },
+      head: {
+        name: "Head Line",
+        desc: "Runs across the upper palm and reflects how you think, learn, focus, and approach important decisions.",
+      },
+      heart: {
+        name: "Heart Line",
+        desc: "Sits beneath the fingers and reflects emotional warmth, relationship values, and how you connect with others.",
+      },
+      fate: {
+        name: "Fate Line",
+        desc: "Rises through the center of the palm and reflects career direction, sense of purpose, and timing of key milestones.",
+      },
+    },
+  },
   how: {
     title: "How it works",
     steps: [
       { title: "Pick a slot", desc: "Choose a 30-minute slot in the next 14 days." },
       { title: "Share birth details", desc: "Enter your date, time and place of birth." },
       { title: "Pay ₹9 & get a call", desc: "Pay securely by UPI. The astrologer calls you at your slot." },
-    ],
-  },
-  testimonials: {
-    title: "What seekers say",
-    items: [
-      { name: "Lakshmi R.", text: "The call was on time and the guidance about my career timing was spot on. Worth every rupee." },
-      { name: "Suresh K.", text: "I was skeptical about paying ₹9 for astrology, but the reading was detailed and personal." },
-      { name: "Anitha P.", text: "Booking took less than two minutes. The astrologer called exactly at the scheduled time." },
     ],
   },
   faq: {
@@ -91,7 +109,7 @@ const en = {
     tobUnknown: "I don't know",
     pob: "Place of birth",
     question: "Your question (optional)",
-    questionPh: "e.g. marriage, career, health...",
+    questionPh: "e.g. marriage, career, timing...",
     continue: "Continue",
     payNow: "Pay ₹9",
     processing: "Processing payment...",
@@ -107,7 +125,7 @@ const en = {
     viewBookings: "My bookings",
     bookAnother: "Book another slot",
     sendWhatsApp: "Send booking details on WhatsApp",
-    whatsappHint: "Tap Send in WhatsApp and attach your hand photo so the astrologer can prepare your reading.",
+    whatsappHint: "Optional: Tap Send in WhatsApp and share a clear palm photo in the same chat.",
     copyId: "Copy",
     copied: "Copied!",
   },
@@ -179,11 +197,13 @@ const te: Dict = {
     cta: "సంప్రదింపు బుకింగ్ చేయండి",
     price: "10 నిమిషాలకు కేవలం ₹9",
     trust: "UPI • కార్డులు • నెట్ బ్యాంకింగ్ • తక్షణ నిర్ధారణ",
+    nextAvailable: "తదుపరి అందుబాటులో",
   },
   about: {
     title: "జ్యోతిష్యుడి గురించి",
-    body: "15 సంవత్సరాల వేద జ్యోతిష్యం మరియు హస్త రేఖా శాస్త్ర అనుభవంతో, మా జ్యోతిష్యుడు వివాహం, కెరీర్, ఆరోగ్యం మరియు జీవిత నిర్ణయాల్లో వేలాది మంది మార్గదర్శకత్వం చేశారు. ప్రతి పఠనం వ్యక్తిగతం, కరుణామయమైనది మరియు శాస్త్రీయ గ్రంథాలపై ఆధారపడి ఉంటుంది.",
-    points: ["15+ సంవత్సరాల అనుభవం", "తెలుగు & ఇంగ్లీష్", "ఫోన్ సంప్రదింపులు"],
+    body: "వివాహం, కెరీర్ మరియు ముఖ్యమైన జీవిత నిర్ణయాల కోసం మా జ్యోతిష్యుడు వేద జ్యోతిష్యం మరియు హస్త రేఖా శాస్త్ర మార్గదర్శకత్వం అందిస్తారు. ప్రతి పఠనం వ్యక్తిగతం, కరుణామయమైనది మరియు శాస్త్రీయ గ్రంథాలపై ఆధారపడి ఉంటుంది.",
+    points: ["వేద జ్యోతిష్యం & హస్తరేఖ", "తెలుగు & ఇంగ్లీష్", "ఫోన్ సంప్రదింపులు"],
+    imageAlt: "వేద జ్యోతిష్యుడి చిత్రం",
   },
   services: {
     title: "సేవలు",
@@ -195,20 +215,36 @@ const te: Dict = {
       { name: "కెరీర్ & సమయం", desc: "ముఖ్యమైన నిర్ణయాలకు ముహూర్తం మరియు సమయ సలహా." },
     ],
   },
+  palmExplorer: {
+    title: "ప్రధానమైన నాలుగు హస్త రేఖలను తెలుసుకోండి",
+    subtitle: "చేతిపై ఉన్న రేఖను లేదా కింది బటన్‌ను నొక్కి దాని అర్థాన్ని చూడండి.",
+    svgAria: "ప్రధానమైన నాలుగు హస్త రేఖలతో చేతి చిత్రం",
+    cta: "పఠనం బుకింగ్ చేయండి",
+    lines: {
+      life: {
+        name: "జీవన రేఖ",
+        desc: "బొటనవేలు కింద వంపుగా ఉండి, మీ దైనందిన శక్తి, మార్పులకు అనుగుణంగా సర్దుబాటు మరియు జీవిత ముఖ్య మలుపులను సూచిస్తుంది.",
+      },
+      head: {
+        name: "శిరస్రేఖ",
+        desc: "చేతి మధ్యభాగంలో ఉండి, మీ ఆలోచనా విధానం, ఏకాగ్రత మరియు ముఖ్య నిర్ణయాల శైలిని సూచిస్తుంది.",
+      },
+      heart: {
+        name: "హృదయ రేఖ",
+        desc: "వేళ్ల కింద భాగంలో ఉండి, మీ భావోద్వేగ స్వభావం, అనుబంధాలు మరియు సంబంధాల విలువలను సూచిస్తుంది.",
+      },
+      fate: {
+        name: "భాగ్య రేఖ",
+        desc: "చేతి మధ్య నుండి పైకి సాగి, కెరీర్ దిశ, లక్ష్యం మరియు ముఖ్య విజయాల సమయాన్ని సూచిస్తుంది.",
+      },
+    },
+  },
   how: {
     title: "ఎలా పని చేస్తుంది",
     steps: [
       { title: "స్లాట్ ఎంచుకోండి", desc: "తదుపరి 14 రోజుల్లో 30 నిమిషాల స్లాట్ ఎంచుకోండి." },
       { title: "జన్మ వివరాలు ఇవ్వండి", desc: "మీ జన్మ తేదీ, సమయం, స్థలం నమోదు చేయండి." },
       { title: "₹9 చెల్లించండి & కాల్ పొందండి", desc: "UPI ద్వారా సురక్షితంగా చెల్లించండి. జ్యోతిష్యుడు మీ స్లాట్ సమయానికి కాల్ చేస్తారు." },
-    ],
-  },
-  testimonials: {
-    title: "వెతకేవారు చెబుతున్నది",
-    items: [
-      { name: "లక్ష్మి R.", text: "కాల్ సమయానికి వచ్చింది, నా కెరీర్ సమయం గురించి మార్గదర్శకత్వం ఖచ్చితంగా ఉంది. ప్రతి రూపాయికి విలువ ఉంది." },
-      { name: "సురేష్ K.", text: "జ్యోతిష్యం కోసం ₹9 చెల్లించడంలో సందేహం ఉంది, కానీ పఠనం వివరంగా, వ్యక్తిగతంగా ఉంది." },
-      { name: "అనిత P.", text: "బుకింగ్ రెండు నిమిషాల్లో అయింది. జ్యోతిష్యుడు షెడ్యూల్ చేసిన సమయానికి ఖచ్చితంగా కాల్ చేశారు." },
     ],
   },
   faq: {
@@ -244,7 +280,7 @@ const te: Dict = {
     tobUnknown: "నాకు తెలియదు",
     pob: "జన్మ స్థలం",
     question: "మీ ప్రశ్న (ఐచ్ఛికం)",
-    questionPh: "ఉదా. వివాహం, కెరీర్, ఆరోగ్యం...",
+    questionPh: "ఉదా. వివాహం, కెరీర్, సమయం...",
     continue: "కొనసాగించండి",
     payNow: "₹9 చెల్లించండి",
     processing: "చెల్లింపు ప్రాసెస్ అవుతోంది...",
@@ -260,7 +296,7 @@ const te: Dict = {
     viewBookings: "నా బుకింగ్‌లు",
     bookAnother: "మరొక స్లాట్ బుకింగ్ చేయండి",
     sendWhatsApp: "WhatsAppలో బుకింగ్ వివరాలు పంపండి",
-    whatsappHint: "జ్యోతిష్యుడు మీ పఠనాన్ని సిద్ధం చేయడానికి WhatsAppలో Send నొక్కి మీ చేతి ఫోటోను పంపండి.",
+    whatsappHint: "ఐచ్ఛికం: Send నొక్కిన తర్వాత, అదే WhatsApp చాట్‌లో మీ చేతి స్పష్టమైన ఫోటోను పంపండి.",
     copyId: "కాపీ",
     copied: "కాపీ అయింది!",
   },

@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
+
+export const metadata: Metadata = {
+  title: "Refund & Cancellation Policy — Hasta Rekha",
+  description:
+    "Read Hasta Rekha's rescheduling, cancellation, and refund rules for phone astrology consultations.",
+};
 
 export default function RefundPage() {
   return (

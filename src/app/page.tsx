@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import HeroVisual from "@/components/HeroVisual";
+import PalmLinesExplorer from "@/components/PalmLinesExplorer";
+import { formatSlotDate, formatTime, next14Days, slotTimes } from "@/lib/bookings";
 import { useI18n } from "@/lib/i18n";
 
 function Ornament() {
@@ -22,6 +24,30 @@ function Ornament() {
 export default function LandingPage() {
   const { t, lang } = useI18n();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [nextSlot, setNextSlot] = useState<{ date: string; time: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/slots", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.statuses) return;
+        for (const d of next14Days()) {
+          for (const tm of slotTimes()) {
+            if (data.statuses[`${d.date}|${tm}`] === "available") {
+              setNextSlot({ date: d.date, time: tm });
+              return;
+            }
+          }
+        }
+      })
+      .catch(() => {
+        // Hide quietly if request fails
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className="relative">
@@ -59,6 +85,12 @@ export default function LandingPage() {
                 <span className="text-sm text-amber-light">{t.hero.price}</span>
               </div>
               <p className="mt-4 text-xs text-champagne/60">{t.hero.trust}</p>
+              {nextSlot && (
+                <p className="mt-2 text-xs font-medium text-amber-light">
+                  {t.hero.nextAvailable}: {formatSlotDate(nextSlot.date, lang)},{" "}
+                  {formatTime(nextSlot.time)} IST
+                </p>
+              )}
             </motion.div>
 
             <motion.div
@@ -82,26 +114,46 @@ export default function LandingPage() {
       {/* ABOUT */}
       <Ornament />
       <section id="about" className="scroll-mt-24 bg-champagne">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <motion.h2
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="font-display text-4xl text-mocha"
-          >
-            {t.about.title}
-          </motion.h2>
-          <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
-          <p className="mt-5 max-w-3xl leading-relaxed text-mocha-deep/75">{t.about.body}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            {t.about.points.map((p) => (
-              <span
-                key={p}
-                className="rounded-full border border-line/30 px-4 py-1.5 text-sm text-mocha-deep/80"
+        <div className="mx-auto max-w-6xl px-4 py-12 lg:py-[72px]">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <motion.h2
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true }}
+                className="font-display text-4xl text-mocha"
               >
-                {p}
-              </span>
-            ))}
+                {t.about.title}
+              </motion.h2>
+              <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
+              <p className="mt-5 max-w-2xl text-[16px] leading-[1.6] text-[#3B2C1F]">
+                {t.about.body}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {t.about.points.map((p) => (
+                  <span
+                    key={p}
+                    className="rounded-full border border-[#C8792C] bg-[#FFFBF0] px-4 py-1.5 text-sm text-[#3B2C1F]"
+                  >
+                    {p}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="relative mx-auto aspect-[861/1024] w-full max-w-[380px] overflow-hidden rounded-2xl border border-[#DDC48A] bg-mocha-deep">
+                <Image
+                  src="/hero/astrologer.jpg"
+                  alt={t.about.imageAlt}
+                  width={861}
+                  height={1024}
+                  loading="lazy"
+                  sizes="(max-width: 1023px) 92vw, 380px"
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -148,9 +200,13 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* INTERACTIVE PALM LINES */}
+      <Ornament />
+      <PalmLinesExplorer />
+
       {/* HOW IT WORKS */}
       <Ornament />
-      <section id="how" className="scroll-mt-24 bg-champagne">
+      <section id="how" className="scroll-mt-24 bg-paper">
         <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
           <h2 className="font-display text-4xl text-mocha">{t.how.title}</h2>
           <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
@@ -165,28 +221,6 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <Ornament />
-      <section id="testimonials" className="scroll-mt-24 bg-paper">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-        <h2 className="font-display text-4xl text-mocha">{t.testimonials.title}</h2>
-        <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {t.testimonials.items.map((item) => (
-            <figure
-              key={item.name}
-              className="rounded-2xl border border-line border-l-4 border-l-mocha bg-card p-6"
-            >
-              <blockquote className="text-sm leading-relaxed text-mocha-deep/75">
-                “{item.text}”
-              </blockquote>
-              <figcaption className="mt-4 text-sm font-semibold text-amber-text">— {item.name}</figcaption>
-            </figure>
-          ))}
-        </div>
         </div>
       </section>
 

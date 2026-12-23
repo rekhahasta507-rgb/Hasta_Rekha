@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
+import { SITE_CONFIG } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Contact Us — Hasta Rekha",
+  description:
+    "Reach Hasta Rekha by email or WhatsApp for booking help, rescheduling, refunds, or privacy requests.",
+};
 
 export default function ContactPage() {
   return (
@@ -10,12 +18,14 @@ export default function ContactPage() {
       </p>
       <h2>Email</h2>
       <p>
-        <a href="mailto:hello@hastarekha.in" className="text-mocha underline decoration-mocha/40">
-          hello@hastarekha.in
+        <a href={`mailto:${SITE_CONFIG.email}`} className="text-mocha underline decoration-mocha/40">
+          {SITE_CONFIG.email}
         </a>
       </p>
       <h2>Phone / WhatsApp</h2>
-      <p>+91 98765 43210 (Mon–Sat, 9 AM – 9 PM IST)</p>
+      <p>
+        {SITE_CONFIG.phoneDisplay} ({SITE_CONFIG.supportHoursEn})
+      </p>
       <h2>Response time</h2>
       <p>We aim to respond within 24 hours.</p>
     </LegalPage>

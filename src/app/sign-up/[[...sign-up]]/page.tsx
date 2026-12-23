@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SignUp } from "@clerk/nextjs";
 import DevSignInCard from "@/components/DevSignInCard";
+
+export const metadata: Metadata = {
+  title: "Create Account — Hasta Rekha",
+  description: "Create a Hasta Rekha account to book personal palmistry and Jathakam readings.",
+};
 
 export default async function SignUpPage({
   searchParams,

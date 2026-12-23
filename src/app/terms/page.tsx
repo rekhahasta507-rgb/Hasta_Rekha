@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
+
+export const metadata: Metadata = {
+  title: "Terms of Service — Hasta Rekha",
+  description:
+    "Review the Terms of Service for booking and receiving personal phone consultations on Hasta Rekha.",
+};
 
 export default function TermsPage() {
   return (

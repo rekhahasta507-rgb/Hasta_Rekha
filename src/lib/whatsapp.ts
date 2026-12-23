@@ -1,12 +1,10 @@
 // Free click-to-chat link to the astrologer's WhatsApp.
 // No WhatsApp Business API, no paid service — just wa.me deep link.
 import { Booking, formatLongDate, formatTime } from "@/lib/bookings";
-
-const DEFAULT_OWNER_WHATSAPP = "918985837042";
+import { SITE_CONFIG } from "@/lib/site";
 
 export function ownerWhatsAppNumber(): string {
-  const raw = process.env.NEXT_PUBLIC_OWNER_WHATSAPP || DEFAULT_OWNER_WHATSAPP;
-  return raw.replace(/\D/g, "");
+  return SITE_CONFIG.phoneDigits;
 }
 
 export function buildOwnerWhatsAppLink(booking: Booking): string | null {
@@ -24,7 +22,7 @@ export function buildOwnerWhatsAppLink(booking: Booking): string | null {
     `Birth Place: ${booking.birthPlace}`,
     booking.question ? `Question: ${booking.question}` : null,
     "",
-    "Send your hand photo.",
+    "Please send a clear palm photo in this chat (optional).",
   ]
     .filter((line): line is string => line !== null)
     .join("\n");

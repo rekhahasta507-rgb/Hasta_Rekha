@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
+import { SITE_CONFIG } from "@/lib/site";
 import {
   Booking,
   SlotStatus,
@@ -269,7 +270,7 @@ function BookPageInner() {
               </div>
               <div>
                 <label className={labelCls}>{t.book.phone}</label>
-                <input className={inputCls} inputMode="numeric" maxLength={10} placeholder="98765 43210" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "") })} />
+                <input className={inputCls} inputMode="numeric" maxLength={10} placeholder={SITE_CONFIG.phonePlaceholder} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "") })} />
               </div>
               <div>
                 <label className={labelCls}>{t.book.dob}</label>
