@@ -34,6 +34,7 @@ const en = {
   },
   services: {
     title: "Services",
+    imageAlt: "Astrologer reading a client's palm",
     items: [
       { name: "Jathakam Reading", desc: "Birth-chart based guidance for your biggest questions." },
       { name: "Palmistry", desc: "Life, head, heart and fate lines decoded over the phone." },
@@ -186,6 +187,7 @@ const te: Dict = {
   },
   services: {
     title: "సేవలు",
+    imageAlt: "క్లయింట్ హస్తరేఖను పరిశీలిస్తున్న జ్యోతిష్యుడు",
     items: [
       { name: "జాతక పఠనం", desc: "మీ అతిపెద్ద ప్రశ్నలకు జన్మ రాశి ఆధారిత మార్గదర్శకత్వం." },
       { name: "హస్త రేఖా శాస్త్రం", desc: "జీవన, శిరస్రేఖ, హృదయ, నిత్య రేఖలను ఫోన్‌లో అర్థం చేసుకుంటాం." },

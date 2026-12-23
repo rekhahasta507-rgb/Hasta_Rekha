@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -108,25 +109,42 @@ export default function LandingPage() {
       {/* SERVICES */}
       <Ornament />
       <section id="services" className="scroll-mt-24 bg-paper">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-        <h2 className="font-display text-4xl text-mocha">{t.services.title}</h2>
-        <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {t.services.items.map((s, i) => (
-            <motion.div
-              key={s.name}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="rounded-2xl border border-line bg-card p-6 transition-colors hover:border-mocha/50"
-            >
-              <div className="mb-3 h-1 w-10 rounded bg-mocha" />
-              <h3 className="font-display text-xl text-mocha">{s.name}</h3>
-              <p className="mt-2 text-sm text-mocha-deep/60">{s.desc}</p>
-            </motion.div>
-          ))}
-        </div>
+        <div className="mx-auto max-w-6xl px-4 py-12 lg:py-[72px]">
+          <h2 className="font-display text-4xl text-mocha">{t.services.title}</h2>
+          <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
+          <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-8">
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] lg:aspect-[4/5]">
+                <Image
+                  src="/services/palm-reading.webp"
+                  alt={t.services.imageAlt}
+                  width={1122}
+                  height={1402}
+                  loading="lazy"
+                  sizes="(max-width: 1023px) calc(100vw - 32px), 460px"
+                  className="h-full w-full object-cover object-[50%_26%] lg:object-center"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-7 lg:grid-rows-2">
+              {t.services.items.map((s, i) => (
+                <motion.div
+                  key={s.name}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                  className="flex flex-col justify-center rounded-2xl border border-[#DDC48A] bg-[#FFFBF0] p-6 transition-colors hover:border-mocha/50"
+                >
+                  <div className="mb-3 h-1 w-10 rounded bg-mocha" />
+                  <h3 className="font-display text-[24px] font-semibold leading-snug text-[#3B2C1F]">
+                    {s.name}
+                  </h3>
+                  <p className="mt-2 text-[16px] leading-[1.6] text-[#3B2C1F]">{s.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
