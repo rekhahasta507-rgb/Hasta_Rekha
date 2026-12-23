@@ -27,6 +27,15 @@ const en = {
     price: "Only ₹9 for 10 minutes",
     trust: "UPI • Cards • Net banking • Instant confirmation",
     nextAvailable: "Next available",
+    imageAlt: "Antique gold engraving of an open right palm with planetary mount emblems",
+    planets: {
+      guru: "Guru",
+      shani: "Shani",
+      surya: "Surya",
+      budha: "Budha",
+      shukra: "Shukra",
+      chandra: "Chandra",
+    },
   },
   about: {
     title: "About the astrologer",
@@ -198,6 +207,15 @@ const te: Dict = {
     price: "10 నిమిషాలకు కేవలం ₹9",
     trust: "UPI • కార్డులు • నెట్ బ్యాంకింగ్ • తక్షణ నిర్ధారణ",
     nextAvailable: "తదుపరి అందుబాటులో",
+    imageAlt: "గ్రహ స్థానాలు మరియు రేఖలతో కూడిన ప్రాచీన బంగారు హస్త చిత్రం",
+    planets: {
+      guru: "గురు",
+      shani: "శని",
+      surya: "సూర్య",
+      budha: "బుధ",
+      shukra: "శుక్ర",
+      chandra: "చంద్ర",
+    },
   },
   about: {
     title: "జ్యోతిష్యుడి గురించి",

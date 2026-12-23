@@ -53,12 +53,13 @@ export default function LandingPage() {
     <main className="relative">
       {/* HERO */}
       <section className="relative overflow-hidden bg-mocha-deep">
-        <div className="mx-auto flex min-h-[85vh] max-w-6xl items-center px-6 pb-16 pt-28 md:px-8 md:pb-24 md:pt-32">
-          <div className="grid w-full items-center gap-12 md:grid-cols-[55fr_45fr]">
+        <div className="mx-auto flex min-h-[85vh] max-w-6xl items-end px-6 pb-0 pt-16 md:items-center md:px-8 md:pt-10">
+          <div className="grid w-full items-center gap-6 md:grid-cols-[48fr_52fr] md:gap-6">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7 }}
+              className="pb-4 md:pb-16"
             >
               <p className="text-[13px] uppercase tracking-[0.18em] text-champagne/75">
                 {lang === "te" ? t.taglineTe : t.tagline}
@@ -93,18 +94,14 @@ export default function LandingPage() {
               )}
             </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, delay: 0.3 }}
-              className="mx-auto w-[78vw] max-w-[360px] md:w-full md:max-w-[480px]"
-            >
+            {/* Plain wrapper with no transform/opacity so mix-blend-mode: screen blends directly into bg-mocha-deep */}
+            <div className="-mb-8 flex justify-center md:self-end md:-mb-20">
               <HeroVisual />
-            </motion.div>
+            </div>
           </div>
         </div>
         {/* curved divider into the paper section */}
-        <div aria-hidden className="text-paper">
+        <div aria-hidden className="relative z-10 text-paper">
           <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="block h-14 w-full md:h-20">
             <path d="M0 80 C360 0 1080 0 1440 80 L1440 80 L0 80 Z" fill="currentColor" />
           </svg>
