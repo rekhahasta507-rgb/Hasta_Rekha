@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import HeroVisual from "@/components/HeroVisual";
+import HowItWorks from "@/components/HowItWorks";
 import PalmLinesExplorer from "@/components/PalmLinesExplorer";
 import { formatSlotDate, formatTime, next14Days, slotTimes } from "@/lib/bookings";
 import { useI18n } from "@/lib/i18n";
@@ -203,23 +204,7 @@ export default function LandingPage() {
 
       {/* HOW IT WORKS */}
       <Ornament />
-      <section id="how" className="scroll-mt-24 bg-paper">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <h2 className="font-display text-4xl text-mocha">{t.how.title}</h2>
-          <span className="mt-3 block h-0.5 w-10 bg-amber" aria-hidden />
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
-            {t.how.steps.map((s, i) => (
-              <div key={s.title} className="relative">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mocha text-sm font-semibold text-champagne">
-                  {i + 1}
-                </span>
-                <h3 className="mt-3 font-display text-xl text-mocha">{s.title}</h3>
-                <p className="mt-2 text-sm text-mocha-deep/60">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HowItWorks />
 
       {/* FAQ */}
       <Ornament />

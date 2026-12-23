@@ -80,9 +80,12 @@ const en = {
   how: {
     title: "How it works",
     steps: [
-      { title: "Pick a slot", desc: "Choose a 30-minute slot in the next 14 days." },
+      { title: "Pick a time", desc: "Choose a time in the next 14 days." },
       { title: "Share birth details", desc: "Enter your date, time and place of birth." },
-      { title: "Pay ₹9 & get a call", desc: "Pay securely by UPI. The astrologer calls you at your slot." },
+      {
+        title: "Pay ₹9 and get a call",
+        desc: "Pay securely. The astrologer calls you for 10 minutes.",
+      },
     ],
   },
   faq: {
@@ -260,9 +263,12 @@ const te: Dict = {
   how: {
     title: "ఎలా పని చేస్తుంది",
     steps: [
-      { title: "స్లాట్ ఎంచుకోండి", desc: "తదుపరి 14 రోజుల్లో 30 నిమిషాల స్లాట్ ఎంచుకోండి." },
+      { title: "సమయాన్ని ఎంచుకోండి", desc: "తదుపరి 14 రోజుల్లో ఒక సమయాన్ని ఎంచుకోండి." },
       { title: "జన్మ వివరాలు ఇవ్వండి", desc: "మీ జన్మ తేదీ, సమయం, స్థలం నమోదు చేయండి." },
-      { title: "₹9 చెల్లించండి & కాల్ పొందండి", desc: "UPI ద్వారా సురక్షితంగా చెల్లించండి. జ్యోతిష్యుడు మీ స్లాట్ సమయానికి కాల్ చేస్తారు." },
+      {
+        title: "₹9 చెల్లించండి మరియు కాల్ పొందండి",
+        desc: "సురక్షితంగా చెల్లించండి. జ్యోతిష్యుడు మీకు 10 నిమిషాలు కాల్ చేస్తారు.",
+      },
     ],
   },
   faq: {
