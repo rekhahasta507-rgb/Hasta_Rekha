@@ -2,7 +2,7 @@
 // WhatsApp is handled separately as a free click-to-chat link (lib/whatsapp.ts).
 // Server-only. Never throws — a failed notification must never fail a booking.
 import { clerkClient } from "@clerk/nextjs/server";
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, users } from "@/db/schema";
 import { Booking, formatLongDate, formatTime } from "@/lib/bookings";
@@ -15,7 +15,6 @@ const C = {
   ink: "#3B2C1F",
   muted: "#5B4632",
   primary: "#5B4632",
-  primaryDark: "#3B2C1F",
   accent: "#C8792C",
   card: "#FFFBF0",
   line: "#E6D3A6",
@@ -51,6 +50,7 @@ function bookingRows(booking: Booking): string {
   const time = `${formatTime(booking.slotTime)} IST`;
   return `
       <table style="border-collapse:collapse;font-size:14px">
+        ${booking.utr ? `<tr><td style="padding:4px 12px 4px 0;color:${C.muted}">UTR</td><td><strong>${booking.utr}</strong></td></tr>` : ""}
         <tr><td style="padding:4px 12px 4px 0;color:${C.muted}">Name</td><td>${booking.customerName}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:${C.muted}">Phone</td><td>${booking.phone}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:${C.muted}">Date</td><td>${date}</td></tr>
@@ -68,10 +68,20 @@ export async function sendOwnerEmail(booking: Booking): Promise<void> {
 
   const date = formatLongDate(booking.slotDate);
   const time = `${formatTime(booking.slotTime)} IST`;
+  const isUtrAlert = booking.status === "awaiting_verification" && Boolean(booking.utr);
+
+  const heading = isUtrAlert
+    ? "UTR submitted — verify ₹9 UPI payment"
+    : "New Hasta Rekha booking";
+
+  const subject = isUtrAlert
+    ? `Verify UTR ${booking.utr} — ${booking.publicId} (${booking.customerName})`
+    : `New booking ${booking.publicId} — ${booking.customerName} on ${date} ${time}`;
 
   const text = [
-    `New Hasta Rekha booking ${booking.publicId}`,
+    `${heading}: ${booking.publicId}`,
     "",
+    booking.utr ? `UTR: ${booking.utr}` : null,
     `Name: ${booking.customerName}`,
     `Phone: ${booking.phone}`,
     `Date: ${date}`,
@@ -81,14 +91,14 @@ export async function sendOwnerEmail(booking: Booking): Promise<void> {
     `Birth place: ${booking.birthPlace}`,
     booking.question ? `Question: ${booking.question}` : null,
     "",
-    `Open admin: ${adminUrl()}`,
+    `Open admin to verify: ${adminUrl()}`,
   ]
     .filter(Boolean)
     .join("\n");
 
   const html = `
     <div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;color:${C.ink};background:${C.card};border:1px solid ${C.line};border-radius:16px;padding:24px">
-      <h2 style="color:${C.primary};margin-top:0">New Hasta Rekha booking</h2>
+      <h2 style="color:${C.primary};margin-top:0">${heading}</h2>
       <p style="font-size:20px;font-weight:bold;color:${C.primary}">${booking.publicId}</p>
       ${bookingRows(booking)}
       <p style="margin-top:20px">
@@ -98,7 +108,7 @@ export async function sendOwnerEmail(booking: Booking): Promise<void> {
 
   await resendSend({
     to: [to],
-    subject: `New booking ${booking.publicId} — ${booking.customerName} on ${date} ${time}`,
+    subject,
     text,
     html,
   });
@@ -131,7 +141,7 @@ async function customerEmail(booking: Booking): Promise<string | null> {
 
 export async function sendCustomerEmail(booking: Booking): Promise<void> {
   const to = await customerEmail(booking);
-  if (!to) return; // no email on file — nothing to send
+  if (!to) return;
 
   const date = formatLongDate(booking.slotDate);
   const time = `${formatTime(booking.slotTime)} IST`;
@@ -146,7 +156,7 @@ export async function sendCustomerEmail(booking: Booking): Promise<void> {
     `Time: ${time}`,
     "",
     "The astrologer will call you at your slot time. Please keep your phone reachable.",
-    waLink ? `Send booking details on WhatsApp: ${waLink}` : null,
+    waLink ? `Send palm photos on WhatsApp: ${waLink}` : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -162,7 +172,7 @@ export async function sendCustomerEmail(booking: Booking): Promise<void> {
       <p style="font-size:14px">The astrologer will call you at your slot time. Please keep your phone reachable.</p>
       ${
         waLink
-          ? `<p style="margin-top:16px"><a href="${waLink}" style="background:${C.primary};color:${C.card};padding:10px 20px;border-radius:999px;text-decoration:none">Send booking details on WhatsApp</a></p>`
+          ? `<p style="margin-top:16px"><a href="${waLink}" style="background:${C.primary};color:${C.card};padding:10px 20px;border-radius:999px;text-decoration:none">Send palm photos on WhatsApp</a></p>`
           : ""
       }
     </div>`;
@@ -175,9 +185,17 @@ export async function sendCustomerEmail(booking: Booking): Promise<void> {
   });
 }
 
-// Atomically claim the notification right, send the emails, and release the
-// claim if the owner email fails so the cron retry can pick it up.
-// Returns true if this call sent the owner notification.
+// Best-effort customer email when admin confirms a booking ("Payment received").
+export async function notifyCustomerConfirmed(booking: Booking): Promise<void> {
+  try {
+    await sendCustomerEmail(booking);
+  } catch (e) {
+    console.error(`customer confirm email failed for ${booking.publicId}:`, e);
+  }
+}
+
+// Atomically claim the notification right, email the owner (and customer if
+// already confirmed), and release the claim if the owner email fails.
 export async function notifyOwner(booking: Booking): Promise<boolean> {
   try {
     const claimed = await db
@@ -186,7 +204,7 @@ export async function notifyOwner(booking: Booking): Promise<boolean> {
       .where(and(eq(bookings.id, booking.id), isNull(bookings.ownerNotifiedAt)))
       .returning({ id: bookings.id });
 
-    if (claimed.length === 0) return false; // already notified
+    if (claimed.length === 0) return false;
 
     let ownerOk = true;
     try {
@@ -196,23 +214,18 @@ export async function notifyOwner(booking: Booking): Promise<boolean> {
       console.error(`owner notify failed for ${booking.publicId}:`, e);
     }
 
-    // Customer email is best-effort and independent — a failure here must
-    // never affect the owner notification or the booking.
-    try {
-      await sendCustomerEmail(booking);
-    } catch (e) {
-      console.error(`customer notify failed for ${booking.publicId}:`, e);
+    if (booking.status === "confirmed") {
+      await notifyCustomerConfirmed(booking);
     }
 
     if (!ownerOk) {
-      // Release the claim so a retry is possible. Never throw.
       try {
         await db
           .update(bookings)
           .set({ ownerNotifiedAt: null })
           .where(eq(bookings.id, booking.id));
       } catch {
-        // Best effort — if this fails the row keeps owner_notified_at set.
+        // best effort
       }
       return false;
     }
@@ -223,7 +236,7 @@ export async function notifyOwner(booking: Booking): Promise<boolean> {
   }
 }
 
-// Cron retry: confirmed bookings from the last 24h that were never notified.
+// Cron retry: un-notified awaiting_verification or confirmed bookings (<24h).
 export async function retryFailedNotifications(): Promise<{ retried: number; sent: number }> {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const rows = await db
@@ -231,7 +244,7 @@ export async function retryFailedNotifications(): Promise<{ retried: number; sen
     .from(bookings)
     .where(
       and(
-        eq(bookings.status, "confirmed"),
+        inArray(bookings.status, ["awaiting_verification", "confirmed"]),
         isNull(bookings.ownerNotifiedAt),
         gte(bookings.createdAt, since)
       )
@@ -253,6 +266,7 @@ export async function retryFailedNotifications(): Promise<{ retried: number; sen
       birthPlace: r.birthPlace,
       question: r.question,
       amountPaise: r.amountPaise,
+      utr: r.utr,
       razorpayOrderId: r.razorpayOrderId,
       razorpayPaymentId: r.razorpayPaymentId,
       expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,

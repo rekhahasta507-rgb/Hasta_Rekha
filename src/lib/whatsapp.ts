@@ -11,21 +11,13 @@ export function buildOwnerWhatsAppLink(booking: Booking): string | null {
   const num = ownerWhatsAppNumber();
   if (!num) return null;
   const message = [
-    "Hello, I booked a consultation on Hasta Rekha.",
     `Booking ID: ${booking.publicId}`,
     `Name: ${booking.customerName}`,
-    `Phone: ${booking.phone}`,
     `Date: ${formatLongDate(booking.slotDate)}`,
     `Time: ${formatTime(booking.slotTime)} IST`,
-    `Birth Date: ${booking.birthDate}`,
-    `Birth Time: ${booking.birthTime}`,
-    `Birth Place: ${booking.birthPlace}`,
-    booking.question ? `Question: ${booking.question}` : null,
     "",
-    "Please send a clear palm photo in this chat (optional).",
-  ]
-    .filter((line): line is string => line !== null)
-    .join("\n");
+    "I am attaching clear photos of my left and right palms.",
+  ].join("\n");
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 

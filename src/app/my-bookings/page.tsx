@@ -8,6 +8,7 @@ import { buildOwnerWhatsAppLink } from "@/lib/whatsapp";
 
 const STATUS_COLOR: Record<string, string> = {
   pending: "text-mocha",
+  awaiting_verification: "text-[#9A5516]",
   confirmed: "text-mocha",
   completed: "text-emerald-700",
   missed: "text-red-700",
@@ -37,7 +38,7 @@ export default function MyBookingsPage() {
       const [h, m] = b.slotTime.split(":").map(Number);
       const slotMin = h * 60 + m;
       const isFuture = b.slotDate > todayStr || (b.slotDate === todayStr && slotMin >= nowMin);
-      return isFuture && ["pending", "confirmed"].includes(b.status);
+      return isFuture && ["pending", "awaiting_verification", "confirmed"].includes(b.status);
     })
     .sort((a, b) => (a.slotDate + a.slotTime).localeCompare(b.slotDate + b.slotTime));
 
@@ -53,6 +54,11 @@ export default function MyBookingsPage() {
             {formatSlotDate(b.slotDate, lang)} · {formatTime(b.slotTime)}
           </p>
           <p className="mt-0.5 font-mono text-xs font-semibold tracking-wide text-mocha">{b.publicId}</p>
+          {b.utr && (
+            <p className="mt-0.5 font-mono text-xs text-mocha-deep/75">
+              UTR: {b.utr}
+            </p>
+          )}
           <p className="mt-1 text-sm text-mocha-deep/60">
             {b.customerName} · {b.phone}
           </p>
@@ -65,13 +71,25 @@ export default function MyBookingsPage() {
           {t.myBookings.status[b.status]}
         </span>
       </div>
-      {isUpcoming && b.status === "confirmed" && (
+
+      {isUpcoming && b.status === "pending" && (
+        <div className="mt-4">
+          <Link
+            href={`/book?booking=${b.id}`}
+            className="inline-block rounded-full bg-mocha px-4 py-1.5 text-sm font-semibold text-champagne transition-colors hover:bg-mocha-deep"
+          >
+            {t.myBookings.completePayment}
+          </Link>
+        </div>
+      )}
+
+      {isUpcoming && (b.status === "awaiting_verification" || b.status === "confirmed") && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link
             href={`/booking/${b.id}`}
             className="inline-block rounded-full border border-line/40 px-4 py-1.5 text-sm text-mocha"
           >
-            View confirmation
+            {t.myBookings.viewBooking}
           </Link>
           {(() => {
             const wa = buildOwnerWhatsAppLink(b);
