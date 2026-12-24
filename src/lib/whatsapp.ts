@@ -22,7 +22,7 @@ export function buildOwnerWhatsAppLink(booking: Booking): string | null {
     `Birth Place: ${booking.birthPlace}`,
     booking.question ? `Question: ${booking.question}` : null,
     "",
-    "Please send a clear palm photo in this chat (optional).",
+    "I am attaching clear photos of my palms. Please share the ₹9 payment QR.",
   ]
     .filter((line): line is string => line !== null)
     .join("\n");
