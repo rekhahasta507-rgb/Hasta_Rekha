@@ -4,7 +4,6 @@
 
 export type BookingStatus =
   | "pending"
-  | "awaiting_verification"
   | "confirmed"
   | "completed"
   | "missed"
@@ -27,7 +26,6 @@ export interface Booking {
   birthPlace: string;
   question: string;
   amountPaise: number;
-  utr: string | null;
   razorpayOrderId: string | null;
   razorpayPaymentId: string | null;
   expiresAt: string | null; // ISO
@@ -43,8 +41,8 @@ export interface BlockedSlot {
 }
 
 export const PRICE_PAISE = 900;
-export const HOLD_MS = 30 * 60 * 1000;
-export const CUTOFF_MIN = 120;
+export const HOLD_MS = 10 * 60 * 1000;
+export const CUTOFF_MIN = 30;
 export const WINDOW_DAYS = 14;
 
 // ---------- IST helpers ----------
@@ -118,14 +116,8 @@ export function computeSlotStatus(
 
   const active = bookings.find((b) => {
     if (b.slotDate !== date || b.slotTime !== time) return false;
-    if (
-      b.status === "confirmed" ||
-      b.status === "completed" ||
-      b.status === "missed" ||
-      b.status === "awaiting_verification"
-    ) {
+    if (b.status === "confirmed" || b.status === "completed" || b.status === "missed")
       return true;
-    }
     if (b.status === "pending" && b.expiresAt) {
       const exp = new Date(b.expiresAt).getTime();
       return exp > Date.now();
@@ -133,11 +125,7 @@ export function computeSlotStatus(
     return false;
   });
 
-  if (active) {
-    return active.status === "pending" || active.status === "awaiting_verification"
-      ? "held"
-      : "booked";
-  }
+  if (active) return active.status === "pending" ? "held" : "booked";
   return "available";
 }
 

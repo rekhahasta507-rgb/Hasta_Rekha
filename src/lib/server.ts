@@ -29,7 +29,6 @@ export function rowToBooking(r: BookingRow): Booking {
     birthPlace: r.birthPlace,
     question: r.question,
     amountPaise: r.amountPaise,
-    utr: r.utr,
     razorpayOrderId: r.razorpayOrderId,
     razorpayPaymentId: r.razorpayPaymentId,
     expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
@@ -47,8 +46,7 @@ export function rowToBlocked(r: BlockedSlotRow): BlockedSlot {
   };
 }
 
-// Lazily expire unpaid pending bookings whose 30-minute hold has passed.
-// Never expires awaiting_verification bookings (held until admin decides).
+// Lazily expire pending bookings whose 10-minute hold has passed.
 export async function expireStalePending() {
   await db
     .update(bookings)
@@ -61,6 +59,7 @@ export async function getBookingsInWindow() {
   const days = next14Days();
   const from = days[0].date;
   const to = days[days.length - 1].date;
+  // include a buffer day after for safety
   const end = new Date(to + "T00:00:00");
   end.setDate(end.getDate() + 1);
   const endStr = end.toISOString().slice(0, 10);

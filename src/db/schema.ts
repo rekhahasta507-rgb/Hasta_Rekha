@@ -11,7 +11,6 @@ import {
 
 export const bookingStatusEnum = pgEnum("booking_status", [
   "pending",
-  "awaiting_verification",
   "confirmed",
   "completed",
   "missed",
@@ -24,7 +23,7 @@ export const bookings = pgTable(
   {
     id: text("id").primaryKey(),
     publicId: text("public_id").notNull().unique(),
-    userId: text("user_id").notNull(),
+    userId: text("user_id").notNull().default("demo-user"),
     slotDate: date("slot_date").notNull(),
     slotTime: text("slot_time").notNull(),
     status: bookingStatusEnum("status").notNull().default("pending"),
@@ -35,7 +34,6 @@ export const bookings = pgTable(
     birthPlace: text("birth_place").notNull(),
     question: text("question").notNull().default(""),
     amountPaise: integer("amount_paise").notNull().default(900),
-    utr: text("utr").unique(),
     razorpayOrderId: text("razorpay_order_id"),
     razorpayPaymentId: text("razorpay_payment_id"),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -43,14 +41,10 @@ export const bookings = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    // One active/held booking per slot — makes double booking impossible.
+    // One active booking per slot — makes double booking impossible.
     activeSlotIdx: uniqueIndex("bookings_active_slot_idx")
       .on(t.slotDate, t.slotTime)
-      .where(sql`status IN ('pending','awaiting_verification','confirmed')`),
-    // One open unpaid booking per user at a time.
-    userOpenPendingIdx: uniqueIndex("bookings_user_open_pending_idx")
-      .on(t.userId)
-      .where(sql`status = 'pending'`),
+      .where(sql`status IN ('pending','confirmed')`),
   })
 );
 

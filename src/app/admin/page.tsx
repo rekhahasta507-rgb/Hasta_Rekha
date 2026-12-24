@@ -18,7 +18,6 @@ import { buildCustomerWhatsAppLink } from "@/lib/whatsapp";
 
 const STATUS_COLOR: Record<string, string> = {
   pending: "text-mocha",
-  awaiting_verification: "text-[#9A5516]",
   confirmed: "text-mocha",
   completed: "text-emerald-700",
   missed: "text-red-700",
@@ -60,25 +59,15 @@ export default function AdminPage() {
   }, [refresh]);
 
   const q = query.trim().toLowerCase();
-  const matchesQuery = (b: Booking) =>
-    !q ||
-    b.publicId.toLowerCase().includes(q) ||
-    b.customerName.toLowerCase().includes(q) ||
-    b.phone.includes(q) ||
-    (b.utr ?? "").includes(q);
-
-  const awaitingBookings = bookings
-    .filter((b) => b.status === "awaiting_verification")
-    .filter(matchesQuery)
-    .sort((a, b) => (a.slotDate + a.slotTime).localeCompare(b.slotDate + b.slotTime));
-
   const todayBookings = bookings
+    .filter((b) => b.slotDate === todayStr && ["pending", "confirmed", "completed", "missed"].includes(b.status))
     .filter(
       (b) =>
-        b.slotDate === todayStr &&
-        ["pending", "awaiting_verification", "confirmed", "completed", "missed"].includes(b.status)
+        !q ||
+        b.publicId.toLowerCase().includes(q) ||
+        b.customerName.toLowerCase().includes(q) ||
+        b.phone.includes(q)
     )
-    .filter(matchesQuery)
     .sort((a, b) => a.slotTime.localeCompare(b.slotTime));
 
   const earnings = bookings.filter((b) => b.status === "confirmed" || b.status === "completed");
@@ -88,27 +77,18 @@ export default function AdminPage() {
   const toggleBlock = async (date: string, time: string) => {
     const exists = blocked.some((b) => b.slotDate === date && b.slotTime === time);
     if (exists) {
-      await fetch(`/api/blocked?slotDate=${date}&slotTime=${encodeURIComponent(time)}`, {
-        method: "DELETE",
-      });
+      await fetch(`/api/blocked?slotDate=${date}&slotTime=${encodeURIComponent(time)}`, { method: "DELETE" });
     } else {
       await fetch("/api/blocked", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slotDate: date,
-          slotTime: time,
-          reason: blockReason || "Blocked by astrologer",
-        }),
+        body: JSON.stringify({ slotDate: date, slotTime: time, reason: blockReason || "Blocked by astrologer" }),
       });
     }
     refresh();
   };
 
-  const setStatus = async (
-    id: string,
-    status: "confirmed" | "completed" | "missed" | "cancelled"
-  ) => {
+  const setStatus = async (id: string, status: "completed" | "missed") => {
     await fetch(`/api/bookings/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -121,12 +101,7 @@ export default function AdminPage() {
     computeSlotStatus(
       date,
       time,
-      bookings.map((b) => ({
-        slotDate: b.slotDate,
-        slotTime: b.slotTime,
-        status: b.status,
-        expiresAt: b.expiresAt,
-      })),
+      bookings.map((b) => ({ slotDate: b.slotDate, slotTime: b.slotTime, status: b.status, expiresAt: b.expiresAt })),
       blocked.map((b) => ({ slotDate: b.slotDate, slotTime: b.slotTime }))
     );
 
@@ -138,102 +113,16 @@ export default function AdminPage() {
     past: "bg-transparent text-mocha-deep/65 border-line/20",
   };
 
-  const renderBookingCard = (b: Booking, showDate = false) => (
-    <div key={b.id} className="rounded-2xl border border-line/15 bg-card/60 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-display text-xl text-mocha">
-            {showDate ? `${formatSlotDate(b.slotDate, lang)} · ` : ""}
-            {formatTime(b.slotTime)} · {b.customerName}
-          </p>
-          <p className="mt-0.5 font-mono text-xs font-semibold tracking-wide text-mocha">
-            {b.publicId}
-          </p>
-          {b.utr && (
-            <p className="mt-1 inline-block rounded-lg border border-[#DDC48A] bg-[#FFFBF0] px-2.5 py-1 font-mono text-xs font-semibold text-[#3B2C1F]">
-              {t.admin.utr}: {b.utr}
-            </p>
-          )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-3">
-            <a
-              href={`tel:${b.phone}`}
-              className="text-sm text-mocha-deep/80 underline decoration-mocha/40"
-            >
-              {b.phone}
-            </a>
-            <a
-              href={buildCustomerWhatsAppLink(b.phone, b.publicId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm font-medium text-mocha underline decoration-mocha/40 hover:text-mocha"
-            >
-              {t.admin.chatWhatsApp}
-            </a>
-          </div>
-          {(b.status === "awaiting_verification" || b.status === "confirmed") && !b.ownerNotifiedAt && (
-            <span className="mt-2 inline-block rounded-full bg-red-700/15 px-3 py-1 text-xs font-semibold text-red-700">
-              {t.admin.notifyFailed}
-            </span>
-          )}
-          <p className="mt-1 text-xs text-mocha-deep/65">
-            {t.admin.birth}: {b.birthDate}{" "}
-            {b.birthTime !== "Unknown" ? `· ${b.birthTime}` : ""} · {b.birthPlace}
-          </p>
-          {b.question && <p className="mt-1 text-sm text-mocha-deep/60">Q: {b.question}</p>}
-        </div>
-
-        <div className="flex flex-col items-end gap-2">
-          <span className={`text-sm font-semibold ${STATUS_COLOR[b.status]}`}>
-            {t.myBookings.status[b.status]}
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {b.status === "awaiting_verification" && (
-              <>
-                <button
-                  onClick={() => setStatus(b.id, "confirmed")}
-                  className="rounded-full bg-emerald-600/20 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-600/30"
-                >
-                  {t.admin.paymentReceived}
-                </button>
-                <button
-                  onClick={() => setStatus(b.id, "cancelled")}
-                  className="rounded-full bg-red-700/15 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-700/25"
-                >
-                  {t.admin.notReceived}
-                </button>
-              </>
-            )}
-            {b.status === "confirmed" && (
-              <>
-                <button
-                  onClick={() => setStatus(b.id, "completed")}
-                  className="rounded-full bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-700"
-                >
-                  {t.admin.markCompleted}
-                </button>
-                <button
-                  onClick={() => setStatus(b.id, "missed")}
-                  className="rounded-full bg-red-700/20 px-3 py-1.5 text-xs text-red-700"
-                >
-                  {t.admin.markMissed}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl text-mocha">{t.admin.title}</h1>
+        <div>
+          <h1 className="font-display text-4xl text-mocha">{t.admin.title}</h1>
+          <p className="mt-1 text-xs text-mocha-deep/60">{t.admin.demoNote}</p>
+        </div>
         <div className="flex gap-6 rounded-2xl border border-line/20 bg-card/60 px-6 py-4">
           <div>
-            <p className="text-xs text-mocha-deep/65">
-              {t.admin.earnings} · {t.admin.today}
-            </p>
+            <p className="text-xs text-mocha-deep/65">{t.admin.earnings} · {t.admin.today}</p>
             <p className="font-display text-2xl text-mocha">₹{todayEarnings}</p>
           </div>
           <div>
@@ -250,9 +139,7 @@ export default function AdminPage() {
             key={tb}
             onClick={() => setTab(tb)}
             className={`rounded-full px-5 py-2 text-sm ${
-              tab === tb
-                ? "bg-mocha font-semibold text-champagne"
-                : "border border-line/30 text-mocha-deep/70"
+              tab === tb ? "bg-mocha font-semibold text-champagne" : "border border-line/30 text-mocha-deep/70"
             }`}
           >
             {tb === "today" ? t.admin.today : t.admin.calendar}
@@ -263,32 +150,75 @@ export default function AdminPage() {
       {!loaded ? (
         <p className="mt-10 text-mocha-deep/65">Loading…</p>
       ) : tab === "today" ? (
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 space-y-3">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by booking ID, UTR, name or phone…"
+            placeholder="Search by booking ID, name or phone…"
             className="w-full max-w-md rounded-xl border border-line/30 bg-card px-4 py-2.5 text-sm text-mocha-deep placeholder:text-mocha-deep/65 focus:border-amber focus:outline-none"
           />
-
-          {awaitingBookings.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="font-display text-2xl text-[#9A5516]">
-                {t.admin.pendingVerification} ({awaitingBookings.length})
-              </h2>
-              {awaitingBookings.map((b) => renderBookingCard(b, true))}
-            </section>
+          {todayBookings.length === 0 && (
+            <p className="rounded-2xl border border-line/15 bg-card/60 p-8 text-center text-mocha-deep/65">
+              {t.admin.noBookings}
+            </p>
           )}
-
-          <section className="space-y-3">
-            <h2 className="font-display text-2xl text-mocha">{t.admin.today}</h2>
-            {todayBookings.length === 0 && (
-              <p className="rounded-2xl border border-line/15 bg-card/60 p-8 text-center text-mocha-deep/65">
-                {t.admin.noBookings}
-              </p>
-            )}
-            {todayBookings.map((b) => renderBookingCard(b, false))}
-          </section>
+          {todayBookings.map((b) => (
+            <div key={b.id} className="rounded-2xl border border-line/15 bg-card/60 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-display text-xl text-mocha">
+                    {formatTime(b.slotTime)} · {b.customerName}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs font-semibold tracking-wide text-mocha">{b.publicId}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-3">
+                    <a href={`tel:${b.phone}`} className="text-sm text-mocha-deep/80 underline decoration-mocha/40">
+                      {b.phone}
+                    </a>
+                    <a
+                      href={buildCustomerWhatsAppLink(b.phone, b.publicId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-mocha underline decoration-mocha/40 hover:text-mocha"
+                    >
+                      {t.admin.chatWhatsApp}
+                    </a>
+                  </div>
+                  {b.status === "confirmed" && !b.ownerNotifiedAt && (
+                    <span className="mt-2 inline-block rounded-full bg-red-700/15 px-3 py-1 text-xs font-semibold text-red-700">
+                      {t.admin.notifyFailed}
+                    </span>
+                  )}
+                  <p className="mt-1 text-xs text-mocha-deep/65">
+                    {t.admin.birth}: {b.birthDate} {b.birthTime !== "Unknown" ? `· ${b.birthTime}` : ""} · {b.birthPlace}
+                  </p>
+                  {b.question && <p className="mt-1 text-sm text-mocha-deep/60">Q: {b.question}</p>}
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  <span className={`text-sm font-semibold ${STATUS_COLOR[b.status]}`}>
+                    {t.myBookings.status[b.status]}
+                  </span>
+                  <div className="flex gap-2">
+                    {b.status === "confirmed" && (
+                      <>
+                        <button
+                          onClick={() => setStatus(b.id, "completed")}
+                          className="rounded-full bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-700"
+                        >
+                          {t.admin.markCompleted}
+                        </button>
+                        <button
+                          onClick={() => setStatus(b.id, "missed")}
+                          className="rounded-full bg-red-700/20 px-3 py-1.5 text-xs text-red-700"
+                        >
+                          {t.admin.markMissed}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="mt-6">
@@ -319,9 +249,7 @@ export default function AdminPage() {
                 <tr>
                   <th className="p-2 text-left text-mocha-deep/65"></th>
                   {slotTimes().map((tm) => (
-                    <th key={tm} className="p-1 font-normal text-mocha-deep/65">
-                      {formatTime(tm)}
-                    </th>
+                    <th key={tm} className="p-1 font-normal text-mocha-deep/65">{formatTime(tm)}</th>
                   ))}
                 </tr>
               </thead>
@@ -333,39 +261,19 @@ export default function AdminPage() {
                   {slotTimes().map((tm) => {
                     const st = cellStatus(selectedDate, tm);
                     const bk = bookings.find(
-                      (b) =>
-                        b.slotDate === selectedDate &&
-                        b.slotTime === tm &&
-                        ["pending", "awaiting_verification", "confirmed", "completed", "missed"].includes(
-                          b.status
-                        )
+                      (b) => b.slotDate === selectedDate && b.slotTime === tm && ["pending", "confirmed", "completed", "missed"].includes(b.status)
                     );
                     return (
                       <td key={tm}>
                         <button
-                          onClick={() =>
-                            (st === "available" || st === "blocked") &&
-                            toggleBlock(selectedDate, tm)
-                          }
+                          onClick={() => (st === "available" || st === "blocked") && toggleBlock(selectedDate, tm)}
                           disabled={st !== "available" && st !== "blocked"}
-                          title={
-                            bk
-                              ? `${bk.customerName} · ${bk.phone}${bk.utr ? ` · UTR ${bk.utr}` : ""}`
-                              : t.book[st]
-                          }
+                          title={bk ? `${bk.customerName} · ${bk.phone}` : t.book[st]}
                           className={`h-9 w-full rounded border ${cellColor[st]} ${
-                            st === "available" || st === "blocked"
-                              ? "cursor-pointer"
-                              : "cursor-default"
+                            st === "available" || st === "blocked" ? "cursor-pointer" : "cursor-default"
                           }`}
                         >
-                          {st === "booked"
-                            ? "●"
-                            : st === "held"
-                              ? "◐"
-                              : st === "blocked"
-                                ? "✕"
-                                : ""}
+                          {st === "booked" ? "●" : st === "held" ? "◐" : st === "blocked" ? "✕" : ""}
                         </button>
                       </td>
                     );
@@ -375,7 +283,7 @@ export default function AdminPage() {
             </table>
           </div>
           <p className="mt-3 text-xs text-mocha-deep/60">
-            ● booked · ◐ held · ✕ blocked · light available · click available/blocked cells to block/unblock
+            ● booked · ◐ held · ✕ blocked · green available · click green/red cells to block/unblock
           </p>
         </div>
       )}

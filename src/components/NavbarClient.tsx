@@ -4,10 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Show, UserButton } from "@clerk/nextjs";
 import { useI18n } from "@/lib/i18n";
+import type { DevRole } from "@/lib/dev-auth";
 
-export default function NavbarClient({ isAdmin }: { isAdmin: boolean }) {
+export default function NavbarClient({
+  isAdmin,
+  devRole = null,
+}: {
+  isAdmin: boolean;
+  devRole?: DevRole | null;
+}) {
   const { t, lang, setLang } = useI18n();
   const pathname = usePathname();
+
+  const devSignOut = async () => {
+    await fetch("/api/dev-login", { method: "DELETE" });
+    window.location.href = "/";
+  };
 
   const links = [
     { href: "/#about", label: t.nav.about },
@@ -31,18 +43,18 @@ export default function NavbarClient({ isAdmin }: { isAdmin: boolean }) {
         <div className="hidden items-center gap-6 md:flex">
           {links.map((l) => {
             if (l.signedInOnly) {
-              return (
-                <Show key={l.href} when="signed-in">
-                  <Link
-                    href={l.href}
-                    className={`text-sm transition-colors hover:text-mocha ${
-                      pathname === l.href ? "text-mocha" : "text-mocha-deep"
-                    }`}
-                  >
-                    {l.label}
-                  </Link>
-                </Show>
+              const linkEl = (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={`text-sm transition-colors hover:text-mocha ${
+                    pathname === l.href ? "text-mocha" : "text-mocha-deep"
+                  }`}
+                >
+                  {l.label}
+                </Link>
               );
+              return devRole ? linkEl : <Show key={l.href} when="signed-in">{linkEl}</Show>;
             }
             if (l.adminOnly) {
               if (!isAdmin) return null;
@@ -91,25 +103,35 @@ export default function NavbarClient({ isAdmin }: { isAdmin: boolean }) {
               తెలుగు
             </button>
           </div>
-
-          <Show when="signed-out">
-            <Link
-              href="/sign-in"
+          {devRole ? (
+            <button
+              type="button"
+              onClick={devSignOut}
               className="rounded-full border border-line/50 px-4 py-2 text-sm font-semibold text-mocha-deep transition-colors hover:border-mocha/50 hover:text-mocha"
             >
-              {t.nav.signIn}
-            </Link>
-          </Show>
-          <Show when="signed-in">
-            <UserButton
-              appearance={{
-                elements: {
-                  avatarBox: "h-9 w-9",
-                },
-              }}
-            />
-          </Show>
-
+              Sign out ({devRole})
+            </button>
+          ) : (
+            <>
+              <Show when="signed-out">
+                <Link
+                  href="/sign-in"
+                  className="rounded-full border border-line/50 px-4 py-2 text-sm font-semibold text-mocha-deep transition-colors hover:border-mocha/50 hover:text-mocha"
+                >
+                  {t.nav.signIn}
+                </Link>
+              </Show>
+              <Show when="signed-in">
+                <UserButton
+                  appearance={{
+                    elements: {
+                      avatarBox: "h-9 w-9",
+                    },
+                  }}
+                />
+              </Show>
+            </>
+          )}
           <Link
             href="/book"
             className="rounded-full bg-mocha px-4 py-2 text-sm font-semibold text-champagne transition-colors hover:bg-mocha-deep"

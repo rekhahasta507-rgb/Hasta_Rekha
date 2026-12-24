@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +19,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
 function ConfirmationPageInner() {
   const { t, lang } = useI18n();
   const params = useParams();
+  const search = useSearchParams();
   const id = params.id as string;
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -32,11 +33,8 @@ function ConfirmationPageInner() {
       .finally(() => setLoaded(true));
   }, [id]);
 
-  const showActive =
-    booking &&
-    (booking.status === "awaiting_verification" || booking.status === "confirmed");
-
-  const waLink = showActive ? buildOwnerWhatsAppLink(booking) : null;
+  const paid = search.get("paid") === "1";
+  const waLink = booking && booking.status === "confirmed" ? buildOwnerWhatsAppLink(booking) : null;
 
   const copyId = async () => {
     if (!booking) return;
@@ -45,30 +43,20 @@ function ConfirmationPageInner() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // ignore
+      // clipboard unavailable — ignore
     }
   };
 
   return (
     <main className="mx-auto flex max-w-xl flex-col items-center px-4 py-20 text-center">
-      {loaded && showActive ? (
+      {loaded && booking && booking.status === "confirmed" ? (
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-2 border-line bg-mocha/10">
-            {booking.status === "confirmed" ? (
-              <svg viewBox="0 0 24 24" className="h-10 w-10 text-mocha" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-10 w-10 text-[#C8792C]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-            )}
+            <svg viewBox="0 0 24 24" className="h-10 w-10 text-mocha" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
           </div>
-
-          <h1 className="font-display text-4xl text-mocha">
-            {booking.status === "confirmed" ? t.confirmation.title : t.confirmation.awaitingTitle}
-          </h1>
+          <h1 className="font-display text-4xl text-mocha">{t.confirmation.title}</h1>
 
           {/* Public booking ID — large, copyable */}
           <div className="mt-6">
@@ -93,22 +81,16 @@ function ConfirmationPageInner() {
                 {formatSlotDate(booking.slotDate, lang)} · {formatTime(booking.slotTime)}
               </span>
             </div>
-            {booking.utr && (
-              <div className="flex justify-between py-1.5 text-sm">
-                <span className="text-mocha-deep/60">{t.confirmation.utrLabel}</span>
-                <span className="font-mono font-semibold text-mocha-deep">{booking.utr}</span>
-              </div>
-            )}
             <div className="mt-4 border-t border-line/15 pt-4">
               <p className="text-sm text-mocha-deep/60">{t.confirmation.willCall}</p>
               <p className="mt-1 font-display text-2xl text-mocha-deep">{booking.phone}</p>
             </div>
           </div>
 
-          <p className="mt-6 text-sm text-mocha-deep/70">
-            {booking.status === "confirmed" ? t.confirmation.note : t.confirmation.awaitingNote}
-          </p>
+          <p className="mt-6 text-sm text-mocha-deep/60">{t.confirmation.note}</p>
+          {!paid && <p className="mt-2 text-xs text-mocha-deep/60">(Demo: payment was simulated.)</p>}
 
+          {/* WhatsApp — button only, never auto-redirect */}
           {waLink && (
             <div className="mt-8">
               <a
@@ -133,22 +115,11 @@ function ConfirmationPageInner() {
             </Link>
           </div>
         </motion.div>
-      ) : loaded && booking && booking.status === "pending" ? (
-        <div>
-          <h1 className="font-display text-3xl text-mocha">{booking.publicId}</h1>
-          <p className="mt-3 text-mocha-deep/70">{t.book.holdNote}</p>
-          <Link
-            href={`/book?booking=${booking.id}`}
-            className="mt-6 inline-block rounded-full bg-mocha px-6 py-3 font-semibold text-champagne transition-colors hover:bg-mocha-deep"
-          >
-            {t.confirmation.completePayment}
-          </Link>
-        </div>
       ) : loaded ? (
         <div>
           <h1 className="font-display text-3xl text-mocha-deep">Booking not found</h1>
           <p className="mt-3 text-mocha-deep/60">
-            This booking may have expired or been cancelled.
+            This booking may have expired or the payment was not completed.
           </p>
           <Link href="/book" className="mt-6 inline-block rounded-full bg-mocha px-6 py-3 font-semibold text-champagne transition-colors hover:bg-mocha-deep">
             {t.confirmation.bookAnother}

@@ -1,10 +1,9 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { motion, AnimatePresence } from "framer-motion";
-import QRCode from "qrcode";
 import { useI18n } from "@/lib/i18n";
 import { SITE_CONFIG } from "@/lib/site";
 import {
@@ -15,12 +14,6 @@ import {
   next14Days,
   slotTimes,
 } from "@/lib/bookings";
-import {
-  PublicPaymentConfig,
-  buildUpiUri,
-  isValidUtr,
-  normalizeUtr,
-} from "@/lib/upi";
 
 type Step = 1 | 2 | 3;
 
@@ -39,6 +32,7 @@ function BookPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isSignedIn, isLoaded: authLoaded } = useUser();
+  const [devSignedIn, setDevSignedIn] = useState(false);
 
   const [step, setStep] = useState<Step>(1);
   const [days] = useState(() => next14Days());
@@ -46,20 +40,6 @@ function BookPageInner() {
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [statuses, setStatuses] = useState<Record<string, SlotStatus>>({});
   const [loadingSlots, setLoadingSlots] = useState(true);
-
-  const [paymentConfig, setPaymentConfig] = useState<PublicPaymentConfig>({
-    paymentMode: "manual",
-    upiConfigured: true,
-    upiId: "",
-    upiName: "Hasta Rekha",
-  });
-  const [configLoaded, setConfigLoaded] = useState(false);
-
-  const [activeBooking, setActiveBooking] = useState<Booking | null>(null);
-  const [openPending, setOpenPending] = useState<Booking | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [copiedUpi, setCopiedUpi] = useState(false);
-  const [utr, setUtr] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -71,9 +51,9 @@ function BookPageInner() {
     question: "",
   });
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
 
-  const loadStatuses = useCallback(async () => {
+  const loadStatuses = async () => {
     try {
       const res = await fetch("/api/slots", { cache: "no-store" });
       const data = await res.json();
@@ -83,62 +63,21 @@ function BookPageInner() {
     } finally {
       setLoadingSlots(false);
     }
-  }, []);
-
-  const loadPaymentConfig = useCallback(async () => {
-    try {
-      const res = await fetch("/api/payment-config", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as PublicPaymentConfig;
-        setPaymentConfig(data);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setConfigLoaded(true);
-    }
-  }, []);
-
-  const loadOpenPending = useCallback(async () => {
-    if (!isSignedIn) {
-      setOpenPending(null);
-      return;
-    }
-    try {
-      const res = await fetch("/api/bookings", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      const list: Booking[] = data.bookings ?? [];
-      const pending = list.find((b) => b.status === "pending") ?? null;
-      setOpenPending(pending);
-
-      const resumeId = searchParams.get("booking");
-      if (resumeId) {
-        const match = list.find((b) => b.id === resumeId && b.status === "pending");
-        if (match) {
-          setActiveBooking(match);
-          setSelectedDate(match.slotDate);
-          setSelectedTime(match.slotTime);
-          setStep(3);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }, [isSignedIn, searchParams]);
+  };
 
   useEffect(() => {
     loadStatuses();
-    loadPaymentConfig();
     const iv = setInterval(loadStatuses, 30000);
-    return () => clearInterval(iv);
-  }, [loadStatuses, loadPaymentConfig]);
-
-  useEffect(() => {
-    if (authLoaded) {
-      loadOpenPending();
+    if (process.env.NODE_ENV === "development") {
+      fetch("/api/dev-login", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.role) setDevSignedIn(true);
+        })
+        .catch(() => {});
     }
-  }, [authLoaded, loadOpenPending]);
+    return () => clearInterval(iv);
+  }, []);
 
   // Preselect slot when returning from sign-in (?date=YYYY-MM-DD&time=HH:mm)
   useEffect(() => {
@@ -150,40 +89,6 @@ function BookPageInner() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
-
-  const upiUri = useMemo(() => {
-    if (
-      paymentConfig.paymentMode !== "manual" ||
-      !paymentConfig.upiConfigured ||
-      !paymentConfig.upiId ||
-      !activeBooking
-    ) {
-      return "";
-    }
-    return buildUpiUri(paymentConfig.upiId, paymentConfig.upiName, activeBooking.publicId, 9);
-  }, [paymentConfig, activeBooking]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!upiUri) {
-      setQrDataUrl("");
-      return;
-    }
-    QRCode.toDataURL(upiUri, {
-      width: 220,
-      margin: 2,
-      color: { dark: "#3B2C1F", light: "#FFFFFF" },
-    })
-      .then((url) => {
-        if (!cancelled) setQrDataUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setQrDataUrl("");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [upiUri]);
 
   const goSignIn = () => {
     const params = new URLSearchParams();
@@ -205,124 +110,16 @@ function BookPageInner() {
     form.pob.trim().length >= 2 &&
     (form.tobUnknown || form.tob !== "");
 
-  const manualDisabled =
-    configLoaded &&
-    paymentConfig.paymentMode === "manual" &&
-    !paymentConfig.upiConfigured;
-
-  const cancelPendingBooking = async (bookingId: string) => {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/bookings/${bookingId}`, { method: "DELETE" });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || "Could not cancel booking");
-      }
-      if (activeBooking?.id === bookingId) setActiveBooking(null);
-      setOpenPending(null);
-      setStep(1);
-      await loadStatuses();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not cancel booking");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Step 2 -> Step 3: in manual mode, hold slot immediately so we have a publicId for QR tn=
-  const handleContinueFromDetails = async () => {
+  const handlePay = async () => {
     if (!selectedDate || !selectedTime) return;
-    if (authLoaded && !isSignedIn) {
-      goSignIn();
-      return;
-    }
-    if (paymentConfig.paymentMode === "razorpay") {
-      setStep(3);
-      return;
-    }
-    if (manualDisabled) {
-      setError(t.book.upiNotConfigured);
-      return;
-    }
-
-    setError("");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slotDate: selectedDate,
-          slotTime: selectedTime,
-          customerName: form.name.trim(),
-          phone: form.phone,
-          birthDate: form.dob,
-          birthTime: form.tobUnknown ? "Unknown" : form.tob,
-          birthPlace: form.pob.trim(),
-          question: form.question.trim().slice(0, 300),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (res.status === 409 && data.existingBooking) {
-          setOpenPending(data.existingBooking);
-        }
-        throw new Error(data.error || "Booking failed");
-      }
-      const created: Booking = data.booking;
-      setActiveBooking(created);
-      setOpenPending(created);
-      setStep(3);
-      loadStatuses();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Step 3 submit in manual mode: submit 12-digit UTR -> awaiting_verification
-  const handleSubmitUtr = async () => {
-    if (!activeBooking) return;
-    if (manualDisabled) {
-      setError(t.book.upiNotConfigured);
-      return;
-    }
-    const cleanUtr = normalizeUtr(utr);
-    if (!isValidUtr(cleanUtr)) {
-      setError(t.book.utrInvalid);
-      return;
-    }
-
-    setError("");
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/bookings/${activeBooking.id}/pay`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ utr: cleanUtr }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not submit UTR");
-
-      router.push(`/booking/${activeBooking.id}?submitted=1`);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not submit UTR.");
-      setBusy(false);
-    }
-  };
-
-  // Step 3 submit in razorpay mode (when PAYMENT_MODE=razorpay)
-  const handleRazorpayPay = async () => {
-    if (!selectedDate || !selectedTime) return;
-    if (authLoaded && !isSignedIn) {
+    if (!devSignedIn && authLoaded && !isSignedIn) {
       goSignIn();
       return;
     }
     setError("");
-    setBusy(true);
+    setPaying(true);
     try {
+      // 1. create pending booking (server holds the slot)
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -341,27 +138,18 @@ function BookPageInner() {
       if (!res.ok) throw new Error(data.error || "Booking failed");
       const booking: Booking = data.booking;
 
+      // 2. simulate Razorpay checkout + server-side verification
+      await new Promise((r) => setTimeout(r, 1500));
       const payRes = await fetch(`/api/bookings/${booking.id}/pay`, { method: "POST" });
       const payData = await payRes.json();
       if (!payRes.ok) throw new Error(payData.error || "Payment failed");
 
       router.push(`/booking/${booking.id}?paid=1`);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-      setBusy(false);
+    } catch (e: any) {
+      setError(e?.message || (lang === "te" ? "ఏదో తప్పు జరిగింది." : "Something went wrong."));
+      setPaying(false);
       setStep(1);
       loadStatuses();
-    }
-  };
-
-  const copyUpiId = async () => {
-    if (!paymentConfig.upiId) return;
-    try {
-      await navigator.clipboard.writeText(paymentConfig.upiId);
-      setCopiedUpi(true);
-      setTimeout(() => setCopiedUpi(false), 2000);
-    } catch {
-      // ignore
     }
   };
 
@@ -372,49 +160,6 @@ function BookPageInner() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 pb-28 md:pb-12">
       <h1 className="font-display text-4xl text-mocha">{t.book.title}</h1>
-
-      {manualDisabled && (
-        <div className="mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-          {t.book.upiNotConfigured}
-        </div>
-      )}
-
-      {openPending && step < 3 && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C8792C] bg-[#FFFBF0] p-4">
-          <div className="text-sm text-[#3B2C1F]">
-            <p className="font-semibold">
-              {t.book.openUnpaidBanner}: <span className="font-mono">{openPending.publicId}</span>
-            </p>
-            <p className="text-xs text-mocha-deep/75">
-              {formatSlotDate(openPending.slotDate, lang)} · {formatTime(openPending.slotTime)}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={manualDisabled || busy}
-              onClick={() => {
-                setActiveBooking(openPending);
-                setSelectedDate(openPending.slotDate);
-                setSelectedTime(openPending.slotTime);
-                setError("");
-                setStep(3);
-              }}
-              className="rounded-full bg-mocha px-4 py-2 text-xs font-semibold text-champagne hover:bg-mocha-deep disabled:opacity-40"
-            >
-              {t.book.resumePayment}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => cancelPendingBooking(openPending.id)}
-              className="rounded-full border border-line px-4 py-2 text-xs font-semibold text-mocha-deep hover:border-mocha/60 disabled:opacity-40"
-            >
-              {t.book.cancelPending}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* step indicator */}
       <div className="mt-6 flex gap-2 text-xs">
@@ -434,8 +179,7 @@ function BookPageInner() {
         {/* STEP 1 — slot picker */}
         {step === 1 && (
           <motion.div key="s1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-            <p className="mt-8 mb-1 text-sm text-mocha-deep/75">{t.book.stepSlot}</p>
-            <p className="mb-3 text-xs text-mocha-deep/65">{t.book.minAdvanceNote}</p>
+            <p className="mt-8 mb-3 text-sm text-mocha-deep/60">{t.book.stepSlot}</p>
             <div className="flex gap-2 overflow-x-auto pb-2">
               {days.map((d) => (
                 <button
@@ -494,9 +238,9 @@ function BookPageInner() {
             )}
 
             <button
-              disabled={!selectedTime || manualDisabled}
+              disabled={!selectedTime}
               onClick={() => {
-                if (authLoaded && !isSignedIn) {
+                if (!devSignedIn && authLoaded && !isSignedIn) {
                   goSignIn();
                   return;
                 }
@@ -560,164 +304,57 @@ function BookPageInner() {
             {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
 
             <div className="mt-6 flex gap-3">
-              <button onClick={() => setStep(1)} disabled={busy} className="rounded-full border border-line/40 px-6 py-3 text-mocha-deep/80 disabled:opacity-40">
+              <button onClick={() => setStep(1)} className="rounded-full border border-line/40 px-6 py-3 text-mocha-deep/80">
                 ←
               </button>
               <button
-                disabled={!canContinueDetails || busy || manualDisabled}
-                onClick={handleContinueFromDetails}
+                disabled={!canContinueDetails}
+                onClick={() => setStep(3)}
                 className="flex-1 rounded-full bg-mocha py-3 font-semibold text-champagne transition-colors hover:bg-mocha-deep disabled:opacity-40"
               >
-                {busy ? t.book.creatingHold : t.book.continue}
+                {t.book.continue}
               </button>
             </div>
           </motion.div>
         )}
 
-        {/* STEP 3 — manual UPI or Razorpay */}
+        {/* STEP 3 — payment */}
         {step === 3 && (
           <motion.div key="s3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-            {paymentConfig.paymentMode === "razorpay" ? (
-              <>
-                <div className="mt-8 rounded-2xl border border-line/20 bg-card/60 p-6">
-                  <p className="text-sm text-mocha-deep/60">{t.book.stepPay}</p>
-                  <div className="mt-4 space-y-2 text-sm">
-                    <div className="flex justify-between"><span className="text-mocha-deep/60">{t.book.name}</span><span>{form.name}</span></div>
-                    <div className="flex justify-between"><span className="text-mocha-deep/60">{t.book.phone}</span><span>{form.phone}</span></div>
-                    <div className="flex justify-between"><span className="text-mocha-deep/60">{t.book.dob}</span><span>{form.dob}</span></div>
-                    <div className="flex justify-between border-t border-line/15 pt-3">
-                      <span className="text-mocha-deep/60">{t.book.stepSlot}</span>
-                      <span className="text-mocha">{selectedDate && formatSlotDate(selectedDate, lang)} · {selectedTime && formatTime(selectedTime)}</span>
-                    </div>
-                    <div className="flex justify-between text-lg">
-                      <span className="text-mocha-deep/60">Total</span>
-                      <span className="font-display text-2xl text-mocha">₹9</span>
-                    </div>
-                  </div>
+            <div className="mt-8 rounded-2xl border border-line/20 bg-card/60 p-6">
+              <p className="text-sm text-mocha-deep/60">{t.book.stepPay}</p>
+              <div className="mt-4 space-y-2 text-sm">
+                <div className="flex justify-between"><span className="text-mocha-deep/60">{t.book.name}</span><span>{form.name}</span></div>
+                <div className="flex justify-between"><span className="text-mocha-deep/60">{t.book.phone}</span><span>{form.phone}</span></div>
+                <div className="flex justify-between"><span className="text-mocha-deep/60">{t.book.dob}</span><span>{form.dob}</span></div>
+                <div className="flex justify-between border-t border-line/15 pt-3">
+                  <span className="text-mocha-deep/60">{t.book.stepSlot}</span>
+                  <span className="text-mocha">{selectedDate && formatSlotDate(selectedDate, lang)} · {selectedTime && formatTime(selectedTime)}</span>
                 </div>
-
-                {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
-
-                <div className="mt-6 flex gap-3">
-                  <button onClick={() => setStep(2)} disabled={busy} className="rounded-full border border-line/40 px-6 py-3 text-mocha-deep/80 disabled:opacity-40">
-                    ←
-                  </button>
-                  <button
-                    onClick={handleRazorpayPay}
-                    disabled={busy}
-                    className="flex-1 rounded-full bg-mocha py-3.5 font-semibold text-champagne transition-colors hover:bg-mocha-deep disabled:opacity-60"
-                  >
-                    {busy ? t.book.processing : t.book.payNow}
-                  </button>
+                <div className="flex justify-between text-lg">
+                  <span className="text-mocha-deep/60">Total</span>
+                  <span className="font-display text-2xl text-mocha">₹9</span>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="mt-8 rounded-2xl border border-[#DDC48A] bg-[#FFFBF0] p-6">
-                  {activeBooking && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-                      <div>
-                        <p className="text-xs uppercase tracking-wider text-mocha-deep/65">{t.book.bookingIdLabel}</p>
-                        <p className="font-mono text-xl font-bold text-mocha">{activeBooking.publicId}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-mocha-deep/65">{t.book.stepSlot}</p>
-                        <p className="text-sm font-medium text-mocha-deep">
-                          {formatSlotDate(activeBooking.slotDate, lang)} · {formatTime(activeBooking.slotTime)}
-                        </p>
-                      </div>
-                    </div>
-                  )}
+              </div>
+            </div>
 
-                  {manualDisabled ? (
-                    <p className="mt-4 text-sm text-red-700">{t.book.upiNotConfigured}</p>
-                  ) : (
-                    <div className="mt-6 flex flex-col items-center text-center">
-                      <p className="font-display text-2xl font-semibold text-[#3B2C1F]">{t.book.scanQr}</p>
-                      <p className="mt-1 text-sm text-mocha-deep/75">₹9 INR</p>
+            <p className="mt-4 text-xs text-mocha-deep/65">{t.book.holdNote}</p>
+            <p className="mt-2 text-xs text-mocha/80">{t.book.signInNote}</p>
 
-                      {qrDataUrl && (
-                        <div className="mt-4 rounded-2xl border border-[#DDC48A] bg-white p-3">
-                          <img
-                            src={qrDataUrl}
-                            alt="UPI Payment QR Code"
-                            width={220}
-                            height={220}
-                            className="h-[220px] w-[220px]"
-                          />
-                        </div>
-                      )}
+            {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
 
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5">
-                        <span className="text-xs text-mocha-deep/70">{t.book.upiIdLabel}:</span>
-                        <span className="font-mono text-sm font-semibold text-mocha-deep">
-                          {paymentConfig.upiId}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={copyUpiId}
-                          className="rounded-full border border-mocha/40 px-3 py-1 text-xs font-semibold text-mocha hover:bg-champagne/40"
-                        >
-                          {copiedUpi ? t.book.copied : t.book.copyUpi}
-                        </button>
-                      </div>
-
-                      {upiUri && (
-                        <a
-                          href={upiUri}
-                          className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-[#C8792C] px-6 py-3 text-sm font-semibold text-[#FFFBF0] transition-opacity hover:opacity-95 md:hidden"
-                        >
-                          {t.book.payWithUpiApp}
-                        </a>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="mt-6 border-t border-line pt-5">
-                    <label className={labelCls} htmlFor="utr-input">
-                      {t.book.utrLabel}
-                    </label>
-                    <input
-                      id="utr-input"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={12}
-                      disabled={manualDisabled || busy}
-                      placeholder={t.book.utrPlaceholder}
-                      value={utr}
-                      onChange={(e) => setUtr(normalizeUtr(e.target.value))}
-                      className={`${inputCls} font-mono tracking-wider`}
-                    />
-                    <p className="mt-2 text-xs leading-relaxed text-mocha-deep/70">{t.book.utrHint}</p>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-xs text-mocha-deep/65">{t.book.holdNote}</p>
-
-                {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  {activeBooking && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => cancelPendingBooking(activeBooking.id)}
-                      className="rounded-full border border-line px-5 py-3 text-sm text-mocha-deep/80 hover:border-mocha/50 disabled:opacity-40"
-                    >
-                      {t.book.cancelPending}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleSubmitUtr}
-                    disabled={manualDisabled || busy || !isValidUtr(utr)}
-                    className="flex-1 rounded-full bg-mocha py-3.5 font-semibold text-champagne transition-colors hover:bg-mocha-deep disabled:opacity-40"
-                  >
-                    {busy ? t.book.submittingUtr : t.book.utrSubmit}
-                  </button>
-                </div>
-              </>
-            )}
+            <div className="mt-6 flex gap-3">
+              <button onClick={() => setStep(2)} disabled={paying} className="rounded-full border border-line/40 px-6 py-3 text-mocha-deep/80 disabled:opacity-40">
+                ←
+              </button>
+              <button
+                onClick={handlePay}
+                disabled={paying}
+                className="flex-1 rounded-full bg-mocha py-3.5 font-semibold text-champagne transition-colors hover:bg-mocha-deep disabled:opacity-60"
+              >
+                {paying ? t.book.processing : t.book.payNow}
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
