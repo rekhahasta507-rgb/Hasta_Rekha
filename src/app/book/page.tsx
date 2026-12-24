@@ -32,7 +32,6 @@ function BookPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isSignedIn, isLoaded: authLoaded } = useUser();
-  const [devSignedIn, setDevSignedIn] = useState(false);
 
   const [step, setStep] = useState<Step>(1);
   const [days] = useState(() => next14Days());
@@ -68,14 +67,6 @@ function BookPageInner() {
   useEffect(() => {
     loadStatuses();
     const iv = setInterval(loadStatuses, 30000);
-    if (process.env.NODE_ENV === "development") {
-      fetch("/api/dev-login", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d?.role) setDevSignedIn(true);
-        })
-        .catch(() => {});
-    }
     return () => clearInterval(iv);
   }, []);
 
@@ -112,7 +103,7 @@ function BookPageInner() {
 
   const handlePay = async () => {
     if (!selectedDate || !selectedTime) return;
-    if (!devSignedIn && authLoaded && !isSignedIn) {
+    if (authLoaded && !isSignedIn) {
       goSignIn();
       return;
     }
@@ -240,7 +231,7 @@ function BookPageInner() {
             <button
               disabled={!selectedTime}
               onClick={() => {
-                if (!devSignedIn && authLoaded && !isSignedIn) {
+                if (authLoaded && !isSignedIn) {
                   goSignIn();
                   return;
                 }
@@ -339,7 +330,6 @@ function BookPageInner() {
             </div>
 
             <p className="mt-4 text-xs text-mocha-deep/65">{t.book.holdNote}</p>
-            <p className="mt-2 text-xs text-mocha/80">{t.book.signInNote}</p>
 
             {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
 

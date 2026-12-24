@@ -118,7 +118,6 @@ export default function AdminPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl text-mocha">{t.admin.title}</h1>
-          <p className="mt-1 text-xs text-mocha-deep/60">{t.admin.demoNote}</p>
         </div>
         <div className="flex gap-6 rounded-2xl border border-line/20 bg-card/60 px-6 py-4">
           <div>

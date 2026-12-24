@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
@@ -19,7 +19,6 @@ function WhatsAppIcon({ className }: { className?: string }) {
 function ConfirmationPageInner() {
   const { t, lang } = useI18n();
   const params = useParams();
-  const search = useSearchParams();
   const id = params.id as string;
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -33,7 +32,6 @@ function ConfirmationPageInner() {
       .finally(() => setLoaded(true));
   }, [id]);
 
-  const paid = search.get("paid") === "1";
   const waLink = booking && booking.status === "confirmed" ? buildOwnerWhatsAppLink(booking) : null;
 
   const copyId = async () => {
@@ -88,7 +86,6 @@ function ConfirmationPageInner() {
           </div>
 
           <p className="mt-6 text-sm text-mocha-deep/60">{t.confirmation.note}</p>
-          {!paid && <p className="mt-2 text-xs text-mocha-deep/60">(Demo: payment was simulated.)</p>}
 
           {/* WhatsApp — button only, never auto-redirect */}
           {waLink && (

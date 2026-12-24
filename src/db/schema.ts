@@ -23,7 +23,7 @@ export const bookings = pgTable(
   {
     id: text("id").primaryKey(),
     publicId: text("public_id").notNull().unique(),
-    userId: text("user_id").notNull().default("demo-user"),
+    userId: text("user_id").notNull(),
     slotDate: date("slot_date").notNull(),
     slotTime: text("slot_time").notNull(),
     status: bookingStatusEnum("status").notNull().default("pending"),
